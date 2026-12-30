@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Una caduta dentro la mente umana.">
+<title>Discesa</title>
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stile.css">
+<script type="module" src="motore.js"></script>
+</head>
+<body class="attesa">
+<canvas id="tela" aria-hidden="true"></canvas>
+<div id="scritte" aria-live="polite"></div>
+<div id="domanda" role="dialog" aria-modal="true" hidden></div>
+<nav id="strati" aria-label="Strati"></nav>
+<button id="audio" type="button" hidden></button>
+<div id="soglia">
+  <h1>Discesa</h1>
+  <div id="carica" role="status" aria-label="Preparazione in corso"></div>
+  <p class="invito">Clicca per cadere</p>
+  <p class="nota modo">Poi cadi da te. Tieni premuto solo se vuoi andare più veloce.</p>
+  <p class="nota">Suono e luci in forte movimento. Meglio con le cuffie, al buio.</p>
+  <button id="calma" type="button" aria-pressed="false">Versione con meno movimento</button>
+</div>
+<noscript>Questa pagina ha bisogno di JavaScript.</noscript>
+</body>
+</html>

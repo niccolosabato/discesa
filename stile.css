@@ -1,0 +1,58 @@
+@font-face { font-family: Anybody; src: url(font/Anybody.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; }
+:root { --largo: 100; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: #000; color: #fff; overflow: hidden; font: 500 1.1rem/1.35 Anybody, system-ui, sans-serif; }
+body { user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#tela { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 5px; border-radius: 4px; }
+
+#scritte { position: fixed; inset: 0; pointer-events: none; }
+.scritta { position: absolute; left: 6vw; right: 6vw; text-align: center; text-wrap: balance; font-size: clamp(1.7rem, 5.4vw, 4.6rem); line-height: 1.04; font-weight: 700; font-variation-settings: 'wdth' var(--largo); letter-spacing: -.02em; text-shadow: 0 0 40px rgb(0 0 0 / .75), 0 0 8px rgb(0 0 0 / .5); animation: arriva .9s cubic-bezier(.2,.8,.2,1) both; }
+.scritta.centro { top: 50%; translate: 0 -50%; }
+.scritta.alto { top: 11vh; }
+.scritta.basso { bottom: 13vh; }
+.scritta.piccola { font-size: clamp(1.35rem, 2.9vw, 2.4rem); line-height: 1.2; font-weight: 600; letter-spacing: 0; font-variation-settings: 'wdth' 100; }
+.scritta.via { animation: via .7s ease-in both; }
+
+#domanda { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4rem; padding: 6vh 6vw; text-align: center; background: radial-gradient(closest-side, rgb(0 0 0 / .62), rgb(0 0 0 / .28)); animation: arriva .6s both; }
+#domanda p { font-size: clamp(1.6rem, 4.6vw, 3.6rem); line-height: 1.08; font-weight: 700; letter-spacing: -.02em; max-width: 22ch; text-wrap: balance; }
+#domanda div { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; }
+#domanda button { min-height: 56px; padding: .7rem 1.7rem; font-size: clamp(1.15rem, 2.4vw, 1.7rem); font-weight: 600; border: 2px solid #fff; border-radius: 99px; background: rgb(0 0 0 / .35); transition: background .2s, color .2s; }
+#domanda button:hover, #domanda button[aria-pressed=true] { background: #fff; color: #000; }
+
+#soglia { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 6vw 5vh; pointer-events: none; transition: opacity .9s, scale 1.2s cubic-bezier(.6,0,1,.6); }
+#soglia h1 { position: absolute; top: 5vh; font-weight: 800; font-size: clamp(2.6rem, 11vw, 9rem); line-height: .9; letter-spacing: -.04em; animation: respira 7s ease-in-out infinite; mix-blend-mode: difference; }
+#soglia .invito { font-size: clamp(1.3rem, 3vw, 2.1rem); font-weight: 700; text-shadow: 0 0 20px #000, 0 0 6px #000; }
+#soglia .nota { margin-top: .5rem; font-size: 1rem; font-weight: 400; text-shadow: 0 0 12px #000, 0 0 4px #000; }
+#soglia button { pointer-events: auto; margin-top: .7rem; min-height: 44px; font-size: 1rem; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 0 12px #000; }
+#soglia button[aria-pressed=true] { font-weight: 800; }
+#soglia.via { opacity: 0; scale: 2.4; }
+
+#strati { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; opacity: .55; transition: opacity .3s; }
+#strati:hover, #strati:focus-within { opacity: 1; }
+#strati button { position: relative; width: 34px; height: 34px; }
+#strati button::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: #fff; transition: inset .4s; }
+#strati button[aria-current=true]::before { inset: 9px; }
+#strati span { position: absolute; right: 36px; top: 50%; translate: 0 -50%; font-size: 1rem; opacity: 0; pointer-events: none; text-shadow: 0 0 8px #000, 0 0 3px #000; white-space: nowrap; transition: opacity .2s; }
+#strati button:hover span, #strati button:focus-visible span { opacity: 1; }
+#audio { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); min-height: 44px; font-size: 1rem; opacity: .7; text-shadow: 0 0 8px #000; }
+#audio:hover { opacity: 1; }
+
+@keyframes arriva { from { opacity: 0; filter: blur(14px); scale: .82; } }
+@keyframes via { to { opacity: 0; filter: blur(12px); scale: 1.35; } }
+@keyframes respira { 0%, 100% { font-variation-settings: 'wdth' 55; } 50% { font-variation-settings: 'wdth' 150; } }
+body.calma .scritta, body.calma #domanda { animation-name: solo; }
+body.calma #soglia h1 { animation: none; }
+body.calma #soglia.via { scale: 1; }
+@keyframes solo { from { opacity: 0; } }
+
+/* attesa iniziale: solo il titolo e una linea che si allunga */
+.attesa #soglia .invito, .attesa #soglia button, .attesa #strati { visibility: hidden; }
+#carica { position: absolute; top: 50%; left: 50%; width: min(46vw, 420px); height: 3px; translate: -50% 0; background: rgb(255 255 255 / .16); border-radius: 3px; overflow: hidden; }
+#carica::before { content: ''; position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; transform: scaleX(var(--fatto, 0)); transition: transform .5s; }
+body:not(.attesa) #carica { display: none; }
+
+.attesa #soglia .modo { visibility: hidden; }
+#soglia .modo { font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-weight: 600; }
