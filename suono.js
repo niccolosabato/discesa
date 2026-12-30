@@ -100,7 +100,8 @@ export class Suono {
 
   async avvia() {
     if (this.pronto) return;
-    this.c ??= new (window.AudioContext ?? window.webkitAudioContext)({ latencyHint: 'playback' });
+    /* due decimi di riserva e 32 kHz (qui non c'è quasi nulla sopra i 6): così il suono regge quando grafica e calore rallentano tutto */
+    this.c ??= new (window.AudioContext ?? window.webkitAudioContext)({ latencyHint: 0.2, sampleRate: 32000 });
     this.costruisci(); this.pronto = true;
     if (this.prova) return;
     this.vigila = () => {
@@ -109,9 +110,23 @@ export class Suono {
       if (!ferma && this.c.state !== 'running') this.c.resume().catch(() => {});
     };
     document.addEventListener('visibilitychange', this.vigila);
+    if (new URLSearchParams(location.search).has('diario')) this.diario();
     /* su alcuni telefoni l'audio parte solo quando il dito si alza */
     for (const e of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, () => { if (this.c.state !== 'running') this.vigila(); }, { passive: true });
     await Promise.race([this.c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  }
+
+  /* con ?diario nell'indirizzo la console racconta ogni interruzione vera del suono */
+  diario() {
+    const dice = (...x) => console.warn('[suono]', new Date().toLocaleTimeString(), this.attuale?.id, 'p', this.attuale?.p.toFixed(2), ...x);
+    this.c.addEventListener('statechange', () => dice('stato', this.c.state));
+    let persi = 0, prima = performance.now();
+    setInterval(() => {
+      const s = this.c.playbackStats, d = s?.underrunDuration ?? 0, ora = performance.now();
+      if (d > persi) dice('audio in ritardo, persi', Math.round((d - persi) * 1000), 'ms'); persi = d;
+      if (ora - prima > 700) dice('pagina bloccata', Math.round(ora - prima), 'ms'); prima = ora;
+    }, 250);
+    dice('diario attivo', this.c.playbackStats ? '' : '(senza misura dei ritardi)');
   }
 
   silenzia(si) {
@@ -195,8 +210,9 @@ export class Suono {
       for (let i = 0; i < code; i++) { const x = i / code; d[i] = d[i] * Math.sqrt(x) + testa[i] * Math.sqrt(1 - x); }   // giunta senza scatto
     }
 
-    /* riverbero: code di rumore che si scuriscono mentre si spengono */
-    const dura = matchMedia('(pointer: coarse)').matches ? 3.6 : 5.6, ir = c.createBuffer(2, (sr * dura) | 0, sr);
+    /* riverbero: code di rumore che si scuriscono mentre si spengono. È la parte più pesante
+       dell'audio e costa in proporzione alla durata: più lungo di così, su un portatile caldo la musica salta */
+    const dura = matchMedia('(pointer: coarse)').matches ? 1.8 : 2.4, ir = c.createBuffer(2, (sr * dura) | 0, sr);
     for (let k = 0; k < 2; k++) {
       const d = ir.getChannelData(k), N = d.length; let y = 0, z = 0, amp = 1; const cala = Math.exp(-6.2 / N), sale = sr * 0.035;
       for (let i = 0; i < N; i++) { const a = 0.62 - 0.56 * Math.sqrt(i / N); y += a * (Math.random() * 2 - 1 - y); z += 0.75 * (y - z); amp *= cala; d[i] = z * amp * (i < sale ? i / sale : 1); }
