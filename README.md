@@ -18,6 +18,6 @@ e poi http://localhost:8140. Serve un browser con WebGL 2 e una scheda grafica.
 
 ## Come è fatto
 
-`motore.js` gestisce caduta, passaggi, scritte e domande; `effetti.js` gli effetti a tutto schermo; `suono.js` la colonna sonora, sintetizzata dal vivo; ogni mondo sta in `mondi/`. Le regole per scriverne uno nuovo sono in `CONTRATTO.md`.
+`motore.js` gestisce caduta, passaggi, scritte e domande; `effetti.js` gli effetti a tutto schermo; `suono.js` la colonna sonora, tutta sintetizzata (in `suono/` il motore granulare, le materie di cui è fatta e i paesaggi dei mondi); ogni mondo sta in `mondi/`. Le regole per scriverne uno nuovo sono in `CONTRATTO.md`.
 
 three.js è distribuito con licenza MIT, il carattere Anybody con licenza SIL Open Font.

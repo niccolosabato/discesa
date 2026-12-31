@@ -294,6 +294,7 @@ if (PROVA) {
    occupare troppa memoria, solo i primi due e gli altri strada facendo. */
 const daPreparare = PROVA && !parametri.has('tutto') ? [parametri.get('mondo') || 'occhio'] : stato.telefono ? ORDINE.slice(0, 2) : ORDINE;
 const inizio = performance.now();
+import('./suono.js').then((m) => m.prepara()).catch(() => {});     // le materie del suono, in un worker
 for (const [n, id] of daPreparare.entries()) {
   $('carica').style.setProperty('--fatto', (n + 0.3) / daPreparare.length);
   await attendi(0.03);
