@@ -8,7 +8,7 @@ Attenzione: luci e forme in forte movimento. All'ingresso si può scegliere una 
 
 ## Vederlo
 
-    python3 -m http.server 8140
+    python3 strumenti/server.py
 
 e poi http://localhost:8140. Serve un browser con WebGL 2 e una scheda grafica.
 

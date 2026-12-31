@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "scripts": { "avvia": "python3 -m http.server 8140" } }
+{ "type": "module", "private": true, "scripts": { "avvia": "python3 strumenti/server.py" } }
