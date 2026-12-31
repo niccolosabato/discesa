@@ -189,7 +189,7 @@ export default {
         { p: 0.005, fa() { motore.effetto('sub', 0.8); } }, { p: 0.175, fa() { motore.effetto('apparizione', 0.8); } }, { p: 0.305, fa() { motore.effetto('vetro', 0.8); } },
         ...Array.from({ length: MASCHERE }, (_, q) => ({ p: 0.468 + q * 0.0068, fa() { motore.effetto(q % 3 ? 'tocco' : 'vetro', 0.5); } })),
         { p: 0.56, fa(s) { esperimento(s); } },
-        { p: 0.84, fa(s) { if (s.memoria.sguardo.length >= 100) motore.scrivi('Questa scia sei tu: ogni tuo movimento fin qui', { dove: 'basso', dura: 4.5 }); } },
+        { p: 0.84, fa(s) { if (s.memoria.sguardo.length >= 100) motore.scrivi('Ogni tuo movimento, dall\'inizio', { dove: 'basso', dura: 4.5 }); } },
         { p: 0.905, fa() { motore.effetto('respiro'); } }, { p: 0.945, fa() { motore.effetto('sub'); } },
       ],
       entra() { vivo = true; finito = -1; scie = -1; },

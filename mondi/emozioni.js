@@ -36,7 +36,7 @@ export default {
 
     return {
       scena, camera,
-      eventi: [{ p: 0.05, fa() { motore.scrivi('Qui non ci sono parole', { dove: 'centro', dura: 4 }); } }],
+      eventi: [],
       entra() { vivo = true; },
       esci() { vivo = false; },
       distruggi() { u.uTex.value.dispose(); },

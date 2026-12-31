@@ -161,7 +161,7 @@ export default {
         { p: 0.12, fa() { motore.effetto('respiro', 0.8); } },
         { p: 0.45, fa() { motore.scrivi('Quello che vedi arriva capovolto', { dove: 'alto', dura: 4 }); } },
         { p: 0.53, fa() { motore.effetto('sub', 1); } },
-        { p: 0.72, fa() { motore.scrivi('Il resto lo inventa la mente', { dove: 'basso', dura: 4 }); } },
+        { p: 0.72, fa() { motore.scrivi('E la mente non te lo dice', { dove: 'basso', dura: 4 }); } },
         { p: 0.88, fa() { motore.effetto('apparizione', 0.8); } },
       ],
       entra() { ultima = 0; batti = 3.2 + Math.random(); blink = -1; rp = 0.36; vp = 0; ex = ey = fx = fy = 0; },

@@ -63,7 +63,7 @@ export default {
       const risposta = +op[a], vista = b === 1;
       s.memoria.esiti.rumore = { lampi: n, risposta, balena: vista };
       motore.effetto('apparizione', 1);
-      motore.scrivi(!vista ? 'Era lì per tutto il tempo' : risposta !== n ? 'Allora hai perso qualche lampo?' : 'Hai visto tutto. Capita di rado', { dove: 'basso', dura: 4.6 });
+      motore.scrivi(!vista ? 'È passata mentre contavi' : risposta !== n ? 'La balena sì, qualche lampo no' : 'Hai visto tutto. Capita di rado', { dove: 'basso', dura: 4.6 });
     }
 
     const v0 = new THREE.Vector3();
