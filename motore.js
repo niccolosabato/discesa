@@ -301,7 +301,8 @@ for (const [n, id] of daPreparare.entries()) {
 }
 $('carica').style.setProperty('--fatto', 1);
 const primo = await carica(PROVA && parametri.get('mondo') || 'occhio');
-ridim(primo); primo.p = 0; primo.t = 0; primo.entra?.(stato); entra(primo);
+const daP = PROVA ? lim(+parametri.get('p') || 0) : 0;   // ?prova&mondo=sogno&p=0.66 parte da lì
+ridim(primo); primo.p = daP; primo.t = 0; primo.entra?.(stato); entra(primo, daP);
 document.body.classList.remove('attesa');
 if (PROVA) { __prova.attesa = Math.round(performance.now() - inizio); __prova.pronto = true; }
 requestAnimationFrame(giro);

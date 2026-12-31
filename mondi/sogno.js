@@ -12,8 +12,8 @@ import { pesci } from './sogno/pesci.js';
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const tra = (v, a, b) => { const x = lim((v - a) / (b - a)); return x * x * (3 - 2 * x); };
 const mix = (a, b, k) => a + (b - a) * k;
-/* l'effetto postumo vuole almeno venti secondi di sguardo fermo; poi si vede meglio sulla stessa spirale, bloccata */
-const SPIRALE_S = 24, BLOCCO_S = 6, SCRITTA_S = 3.5, SCIOGLI_S = 0.7, FERMA_S = 5;
+/* l'effetto postumo vuole una ventina di secondi di sguardo fermo e svanisce in fretta: la luna deve arrivare subito */
+const SPIRALE_S = 22, SCIOGLI_S = 0.35, FERMA_S = 9, SCRITTA_S = 5;
 
 export default {
   durata: 76,
@@ -45,7 +45,7 @@ export default {
     const E = new THREE.Euler(), M4 = new THREE.Matrix4();
     /* dettaglio della texture scelto a mano: la pelle spostata non lascia cuciture */
     const livello = (R) => { C.uLod.value = Math.max(0, Math.log2(rtL.width / 2.04 / (R * motore.renderer.domElement.height * 0.75))); };
-    /* fase dell'illusione: 0 niente, 1 spirale che gira, 4 spirale bloccata, 2 si scioglie, 3 luna ferma */
+    /* fase dell'illusione: 0 niente, 1 spirale che si contrae, 2 si scioglie, 3 luna ferma (sembra gonfiarsi) */
     const chiudi = () => { if (fase) { fase = 0; motore.riprendi(); } };
     const istanza = {
       scena, camera,
@@ -56,7 +56,7 @@ export default {
         { p: 0.462, fa() { motore.effetto('vetro'); } },
         { p: 0.55, fa() { motore.effetto('apparizione'); } },
         { p: 0.62, fa() { motore.effetto('vetro', 0.6); } },
-        { p: 0.7, fa(s) { chiudi(); if (s.calma) { istanza.p = 0.8; return; } motore.ferma(); fase = 1; tf = 0; pFermo = s.p = istanza.p; detto = false; motore.scrivi('Fissa il punto al centro finché la spirale si ferma', { dove: 'alto', piccola: true, dura: 5 }); } },
+        { p: 0.7, fa(s) { chiudi(); if (s.calma) { istanza.p = 0.8; return; } motore.ferma(); fase = 1; tf = 0; pFermo = s.p = istanza.p; detto = false; motore.scrivi('Fissa il punto al centro, anche quando torna la luna', { dove: 'alto', piccola: true, dura: 5 }); } },
         { p: 0.883, fa() { motore.effetto('apparizione'); } },
         { p: 0.93, fa() { motore.effetto('sub'); } },
       ],
@@ -70,22 +70,21 @@ export default {
           tf += dt;
           if (Math.abs(p - pFermo) > 1e-5) chiudi();                 // si è saltati altrove
           else if (calma) { chiudi(); istanza.p = 0.8; }
-          else if (fase === 1 && tf > SPIRALE_S) { fase = 4; tf = 0; }
+          else if (fase === 1 && tf > SPIRALE_S) { fase = 2; tf = 0; }
           /* la scritta arriva tardi: leggerla sposta gli occhi, e l'effetto vive solo dove si guardava */
-          else if (fase === 4 && tf > SCRITTA_S && !detto) { detto = true; motore.scrivi('È ferma. Quello che si muove sei tu', { dove: 'basso', piccola: true, dura: 4.5 }); }
-          else if (fase === 4 && tf > BLOCCO_S) { fase = 2; tf = 0; }
+          else if (fase === 3 && tf > SCRITTA_S && !detto) { detto = true; motore.scrivi('È ferma. Quello che si muove sei tu', { dove: 'basso', piccola: true, dura: 4.5 }); }
           else if (fase === 2 && tf > SCIOGLI_S) { fase = 3; tf = 0; }
           else if (fase === 3 && tf > FERMA_S) { chiudi(); istanza.p = 0.88; }
         }
         const illusione = fase > 0 || (p >= 0.7 && p < 0.88);
         const lunaFerma = fase === 3 || fase === 2 || (!fase && p >= (calma ? 0.665 : 0.8));
-        if (fase !== 4 && fase !== 2) tSp += dt; if (tSp > 600) tSp -= 600;
+        tSp += dt; if (tSp > 600) tSp -= 600;
         fv += (s.vel - fv) * (1 - Math.exp(-dt * 3));
         const lento = calma ? 0.45 : 1;
 
         C.uAsp.value = asp; if (!illusione) C.uT.value = s.t;
         cielo.visible = p < 0.25; citta.visible = p >= 0.165 && p < 0.485; fiore.visible = p >= 0.445 && p < 0.7 && !fase;
-        spira.visible = !calma && (fase === 1 || fase === 4 || fase === 2 || (!fase && p >= 0.662 && p < 0.8)); veglia.visible = lunaFerma;
+        spira.visible = !calma && (fase === 1 || fase === 2 || (!fase && p >= 0.662 && p < 0.8)); veglia.visible = lunaFerma;
         branco.visible = p < 0.235;
 
         /* sguardo e campo visivo: premendo il mondo si stira */

@@ -151,4 +151,5 @@ void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.);
     c+=vec3(.9,.55,.75)*exp(-max(r-1.,0.)*7.)*.35; }
   c=mix(c,L,a);
   /* lo stesso punto della spirale, perché lo sguardo non si sposti */
+  c=mix(c,vec3(.05,.03,.07),uPunto*smoothstep(.024,.013,length(q)));
   c=mix(c,vec3(1.5,.75,.25),uPunto*smoothstep(.0095,.0075,length(q))); gl_FragColor=vec4(c,1.); }`;

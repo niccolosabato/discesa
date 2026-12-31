@@ -1,10 +1,12 @@
 /* Quarta visione: la spirale che si contrae. Il movimento è costante, tutto il resto non cambia mai:
    è ciò che serve perché dopo, sull'immagine ferma, si veda muovere quello che non si muove. */
 import { BASE } from './comune.js';
-export const VEL = 1.05;            // velocità di contrazione, in log del raggio al secondo
+/* K * VEL / 2π = strisce al secondo in ogni punto: circa 3. Sotto 2 l'effetto postumo quasi non si vede;
+   più su, con strisce così, diventa fastidioso per chi è fotosensibile. */
+export const VEL = 1.6;             // velocità di contrazione, in log del raggio al secondo
 export const SPIRALE = BASE + `
 uniform float uV;
-const float N=5.,K=8.;
+const float N=5.,K=12.;
 float prof(float f){ return smoothstep(-.42,.42,sin(f)); }
 void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.); if(uKi<1.&&mSpira(q,uKi)>0.) discard;
   float r=length(q)+1e-5,l=log(r),a=atan(q.y,q.x); float lv=l+uV;
@@ -18,6 +20,8 @@ void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.); if(uKi<1.&&mSpira(q,uKi)>0.) discard
   vec3 avorio=vec3(1.05,.90,.74)*(.72+.42*g2)*(1.-.45*ven)*lu*1.25;
   vec3 notte=vec3(.007,.003,.022)*(1.+g2)+vec3(.075,.018,.13)*g1*g3*1.2+vec3(.45,.35,.7)*sp*.35;
   vec3 c=mix(notte,avorio+sp*.10,h); float filo=exp(-sq((h-.32)/.16)); c+=vec3(.75,.36,.10)*filo*(.4+.8*g3)*lu*.7;
+  /* contrasto moderato: per adattare l'occhio basta, e a questa velocità non sfarfalla */
+  c=mix(vec3(.13,.075,.17),c,.62);
   float cen=smoothstep(.018,.060,r); c=mix(vec3(.05,.03,.07),c,cen);
   c+=vec3(1.5,.75,.25)*smoothstep(.0095,.0075,r);
   gl_FragColor=vec4(c,1.); }`;
