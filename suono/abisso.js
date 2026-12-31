@@ -160,11 +160,22 @@ export const ABISSI = {
     };
   },
 
-  /* si scende per sempre. Durante l'illusione della spirale (p 0.70) il suono resta immobile: ogni novità sposterebbe gli occhi */
+  /* si scende per sempre. Nella città di notte (p 0.70) resta quasi solo il silenzio, e il battito che dà il mondo */
   sogno(m, su) {
     const N = m.nubi = new Nubi(su, 'sogno' + su.giro++ + '-'), zitto = () => m.p > 0.66 && m.p < 0.881;
     /* a respirare è la luna */
     m.effetti.respiro = (su, t, k) => su.colpo(t, { mat: 'fiato', g: 0.9 * k, tono: 0.95, verso: 0.75, in: 5, dura: 6.4, att: 0.3, ril: 1, riv: 1.1, taglio: 3500 });
+    /* la figura: un tonfo quando ha cambiato posto, il fiato di qualcuno accanto a un orecchio, e poi addosso */
+    m.effetti.passo = (su, t, k) => su.colpo(t, { mat: 'urto', g: 0.7 * k, tono: 0.55, dura: 1.6, att: 0.004, ril: 1.3, riv: 0.9, taglio: 320 });
+    m.effetti.alito = (su, t, k) => { const q = Math.random() < 0.5 ? -1 : 1; su.colpo(t, { mat: 'fiato', g: 0.75 * k, tono: 0.72, dura: 3.6, att: 0.25, ril: 0.5, pan: q * 0.95, riv: 0, vicino: true }); };
+    m.effetti.urlo = (su, t, k) => {
+      su.colpo(t, { mat: 'urto', g: 1.2 * k, tono: 0.8, dura: 3, att: 0.001, ril: 2, riv: 0.4 });
+      for (const q of [-1, 1]) {
+        su.colpo(t, { mat: 'ferro', g: 0.75 * k, tono: 2.3 + 0.17 * q, verso: 1.5, in: 1.1, pos: q > 0 ? 0.1 : 0.55, dura: 1.24, att: 0.003, ril: 0.05, pan: q * 0.8, riv: 0.35 });
+        su.colpo(t, { mat: 'solo', g: 0.95 * k, tono: 4.6 + 0.25 * q, verso: 3.1, in: 1.1, pos: q > 0 ? 0.2 : 0.6, dura: 1.24, att: 0.004, ril: 0.05, pan: q * 0.5, riv: 0.35 });
+        su.colpo(t, { mat: 'coro', g: 0.8 * k, tono: 3.1 + 0.2 * q, verso: 2.2, in: 1.1, pos: q > 0 ? 0.3 : 0.7, dura: 1.24, att: 0.004, ril: 0.05, pan: q, riv: 0.35 });
+      }
+    };
     /* accordi che nascono dalla propria eco */
     m.pista(0.6, (t, n) => {
       if (zitto()) return 0.4;
@@ -194,7 +205,7 @@ export const ABISSI = {
     };
   },
 
-  /* un volto grande come una montagna esce dall'acqua, si gira, apre gli occhi. Poi una voce, e qualcuno che la ripete in ritardo, come fa il volto con lo sguardo. Durante l'esperimento (p 0.56) resta un filo fermo */
+  /* un volto grande come una montagna esce dall'acqua, si gira, apre gli occhi. Poi una voce, e qualcuno che la ripete in ritardo, come fa il volto con lo sguardo. Mentre il volto perde i pezzi (p 0.56) resta un filo fermo */
   io(m, su) {
     const N = m.nubi = new Nubi(su, 'io' + su.giro++ + '-'), RIT = [0, 0.55, 0.98, 1.31, 1.72, 2.2], PAN = [0, -0.75, 0.75, -0.35, 1, -1], TONO = [1, 1, 1, 0.5, 1, 0.5];
     const quante = (p) => (p < 0.215 ? 0 : p < 0.285 ? 2 : p < 0.545 ? 3 + Math.floor(dolce(0.29, 0.43, p) * 3.01) : p < 0.79 ? 0 : p < 0.9 ? 6 : 1);

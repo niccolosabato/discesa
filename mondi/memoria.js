@@ -51,7 +51,7 @@ export default {
     const U = { uS: 0, uT: 0, uTor: 0, uPx: 400, uFuoco: 6, uSpinta: 0, uAltalena: 0, uFondo: 30, uRapporto: 1.6, uAccesa: 1, uCalma: 0, uNebbia: 0.01 };
     const comuni = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, { value: v }]));
     Object.assign(comuni, { uCurva: { value: new THREE.Vector2() }, uMouse: { value: new THREE.Vector2(9, 9) }, uPerno: { value: new THREE.Vector3(...S.PERNO) }, uAlto: { value: new THREE.Vector3() }, uBasso: { value: new THREE.Vector3() }, uSole: { value: new THREE.Vector3() }, uLume: { value: new THREE.Vector4(0, 0.3, 0, 0) } });
-    const misura = (r) => { const b = r.getRenderTarget(); comuni.uPx.value = (b ? b.height : stato.h) * 0.5 * cam.projectionMatrix.elements[5]; };
+    const misura = (r) => { const b = r.getRenderTarget(); comuni.uPx.value = (b ? b.viewport.w : stato.h) * 0.5 * cam.projectionMatrix.elements[5]; };
     const stanze = [];
     const appendi = (nome, o) => {
       const g = geo[nome], proprie = { uForma: { value: o.forma ?? 20 }, uDis: { value: 0 }, uSciolta: { value: o.sciolta ?? 1 }, uGrana: { value: 1 }, uScala: { value: 1 }, uCol: { value: 0 }, uOgg: { value: new Float32Array(24) } };

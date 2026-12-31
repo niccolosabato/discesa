@@ -27,7 +27,7 @@ export default {
     const U = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
     const C = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
     const px = { value: 540 };       // altezza vera del quadro, in punti
-    const misuraPx = (r) => { px.value = r.getRenderTarget()?.height ?? 540; };
+    const misuraPx = (r) => { px.value = r.getRenderTarget()?.viewport.w ?? 540; };
     const sommato = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
     const metti = (o, ordine, padre = scena) => { o.frustumCulled = false; o.renderOrder = ordine; o.onBeforeRender = misuraPx; padre.add(o); return o; };
 

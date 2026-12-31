@@ -1,12 +1,14 @@
 /* Io: chi c'è laggiù? Un volto che imita chi guarda, in ritardo; le sue copie, le sue maschere,
-   un volto che si vede senza che ci sia, e infine la figura fatta con lo sguardo di chi ha visitato. */
+   un volto che a ogni pressione perde qualcosa finché resta un punto, e infine la figura fatta con lo sguardo di chi ha visitato. */
 import { caricaVolto, V_VOLTO, F_VOLTO, RUMORE } from './io/volto.js';
 import { pelle, fili } from './io/corpo.js';
 
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ss = (a, b, v) => { v = lim((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const mix = (a, b, k) => a + (b - a) * k;
-const PASSO = 34, LIBERE = 5, MASCHERE = 10, COPIE = LIBERE + MASCHERE, TEMPO_FISSO = 18, TEMPO_GRIGIO = 7;
+const PASSO = 34, LIBERE = 5, MASCHERE = 10, COPIE = LIBERE + MASCHERE;
+/* il volto che si toglie: pelle, contorno, tutto tranne gli occhi, un occhio, l'altro. Se nessuno preme, dopo un po' succede da sé */
+const PEZZI = 5, ATTESA_S = 6, RIPOSO_S = 0.55, SALUTO_S = 6.5;
 const ANCA = [0, -82, -12], PETTO = [0, -38, 0];
 const PERNO = [0, -15.5, -11];   // base del collo: sulla figura intera la testa gira attorno a qui, non attorno agli occhi
 
@@ -16,7 +18,7 @@ export default {
     const V = await caricaVolto(THREE), scena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.5, 1500);
     scena.background = new THREE.Color(0, 0, 0);
     const v2 = (x = 0, y = 0) => new THREE.Vector2(x, y), v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-    const U = { ...V.trame, uT: { value: 0 }, uCiglia: { value: 0 }, uSg: { value: v3(0, 0, 1) }, uChiave: { value: v3(-0.8, 0.45, 0.4) }, uLuce: { value: 1 }, uPx: { value: 1 }, uSparsi: { value: 0 }, uAcqua: { value: -15.5 }, uVel: { value: 0 }, uRap: { value: 1 } };
+    const U = { ...V.trame, uT: { value: 0 }, uCiglia: { value: 0 }, uSg: { value: v3(0, 0, 1) }, uChiave: { value: v3(-0.8, 0.45, 0.4) }, uLuce: { value: 1 }, uPx: { value: 1 }, uSparsi: { value: 0 }, uAcqua: { value: -15.5 }, uVia: { value: 0 }, uOcchi: { value: v2(1, 1) }, uVel: { value: 0 }, uRap: { value: 1 } };
     const mat = (v, f, u = {}, o = {}) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: { ...U, ...u }, ...o });
     const LUCI = `
       uniform vec3 uChiave; uniform float uLuce;
@@ -35,9 +37,10 @@ export default {
       void main(){ vS=position.xy; float w; vec3 p=puntoVolto(vS,uCiglia,w); vW=w; vP=p; vAo=texture2D(tR,tm(vS)).z; vec4 q=modelMatrix*vec4(storto(p),1.);
         ${rif ? 'q.x+=sin(q.y*.9+uT*1.6)*.22*(1.+(-15.5-q.y)*.07);' : ''}
         vV=cameraPosition-q.xyz; vN=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
-      `${RUMORE}${F_VOLTO}${LUCI} varying vec2 vS; varying vec3 vP,vN,vV; varying float vW,vAo; uniform vec3 uSg; uniform mat4 modelMatrix; uniform float uForza,uSparsi,uCiglia,uT,uAcqua;
-      void main(){ float q=${rif ? '-1.' : '1.'}; if((vN.y-uAcqua)*q<0.||vP.y<-16.5) discard; if(uSparsi>0.&&ru3(vP*.55+3.)<uSparsi*1.15) discard;
-        vec4 m=texture2D(tM,tm(vS)); vec3 n=normalize(mat3(modelMatrix)*normaleVolto(vS,vW)), v=normalize(vV); vec3 c; float oc=m.a*(1.-vW), bu=smoothstep(.55,.8,m.a)*smoothstep(.6,.4,vW);
+      `${RUMORE}${F_VOLTO}${LUCI} varying vec2 vS; varying vec3 vP,vN,vV; varying float vW,vAo; uniform vec3 uSg; uniform mat4 modelMatrix; uniform float uForza,uSparsi,uCiglia,uT,uAcqua,uVia; uniform vec2 uOcchi;
+      void main(){ float q=${rif ? '-1.' : '1.'}; if((vN.y-uAcqua)*q<0.||vP.y<-16.5) discard; vec4 m=texture2D(tM,tm(vS)); float gra=ru3(vP*.55+3.);
+        if(uVia>0.&&m.a>.6){ if(ru3(vP*3.+9.)>=(vP.x<0.?uOcchi.x:uOcchi.y)*1.05) discard; } else if(gra<max(uSparsi,uVia)*1.15) discard;
+        vec3 n=normalize(mat3(modelMatrix)*normaleVolto(vS,vW)), v=normalize(vV); vec3 c; float oc=m.a*(1.-vW), bu=smoothstep(.55,.8,m.a)*smoothstep(.6,.4,vW);
         m.b=max(m.b,oc*1.4*step(m.a,.75));
         float ex=abs(vP.x)-3.2; if(uCiglia>.4) m.b=max(m.b,smoothstep(.07,.02,abs(vP.y+.52-.2*ex*ex-.05*ex))*step(abs(ex),1.6)*step(-6.,vP.z)*(uCiglia-.4)*1.6);
         ${rif ? 'n.y=-n.y; v.y=-v.y;' : ''} c=pelleLuce(n,v,vAo,m)*uForza;
@@ -126,26 +129,16 @@ export default {
     });
     const zCopia = (j) => -PASSO * (j + 1), CX = dati[LIBERE].x, CY = dati[LIBERE].y, CZ = zCopia(LIBERE);
 
-    /* ---- 3. l'esperimento: immagine postuma ---- */
-    const uE = { uStelle: { value: 0 }, uFondo: { value: 0 }, uNeg: { value: 0 }, uGri: { value: 0 }, uPunto: { value: 0 }, uGiro: { value: 0 }, uPet: { value: 0 }, uTel: { value: 1 } };
-    const INV = `vec3 fuori(vec3 s){ vec3 y=pow(clamp(s,0.,.995),vec3(2.2)); vec3 a=2.43*y-2.51,b=.59*y-.03,c=.14*y; return max((-b-sqrt(max(b*b-4.*a*c,0.)))/(2.*a),0.); }`;
-    const SFONDO = 'vec3(.40,.20,.07)';
+    /* ---- 3. resta poco: le stelle dietro al volto, e il punto che ne rimane ---- */
+    const uE = { uStelle: { value: 0 }, uPunto: { value: 0 }, uPet: { value: 0 }, uDove: { value: v2() }, uBatte: { value: 0 } };
     const schermo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`varying vec2 vU; void main(){ vU=position.xy; gl_Position=vec4(position.xy,.9999,1.); }`,
-      `${RUMORE}${INV}${STELLE} varying vec2 vU; uniform float uT,uRap,uStelle,uFondo,uGri; void main(){ vec2 u=vU*vec2(uRap,1.)*.5; vec3 c=stelle(u,uT)*uStelle; float a=max(max(uStelle,uFondo),uGri); c=mix(c,fuori(${SFONDO}),uFondo); c=mix(c,fuori(vec3(.6)),uGri); gl_FragColor=vec4(c,a); }`, uE, { transparent: true, depthTest: false, depthWrite: false }));
-    schermo.renderOrder = 10; schermo.frustumCulled = false;
-    const negativo = new THREE.Mesh(gMesh, mat(`${V_VOLTO} varying vec2 vS; varying vec3 vP; uniform float uRap; void main(){ vS=position.xy; float w; vec3 p=puntoVolto(vS,0.,w); vP=p; vec2 q=(p.xy+vec2(0.,3.7))*(1.2/23.4); gl_Position=vec4(q.x/uRap,q.y,.4-p.z*.004,1.); }`,
-      `${F_VOLTO}${INV} varying vec2 vS; varying vec3 vP; uniform float uNeg; void main(){ if(vP.y<-19.) discard; vec2 mm=tm(vS); vec4 m=texture2D(tM,mm); float ao=texture2D(tR,mm).z; vec3 n=normaleVolto(vS,0.);
-        /* prima il volto come dovrà apparire, con pochi toni netti, poi il suo contrario */
-        float k=dot(n,normalize(vec3(-.42,.42,.85))); float l=.25*smoothstep(.05,.35,k)+.38*smoothstep(.35,.72,k)+.37*smoothstep(.72,.96,k); l*=smoothstep(.1,.75,ao);
-        vec3 c=mix(vec3(.27,.12,.08),vec3(1.,.77,.62),l); c=mix(c,mix(vec3(.35,.08,.08),vec3(.86,.36,.33),l),m.g*.9); c=mix(c,vec3(.10,.06,.04),max(m.r,m.b)); 
-        if(m.a>.75){ vec3 g=vec3(0.,0.,1.); vec4 o=occhio(vP,g,vec3(.3,.2,.12),.2); vec3 q=(vP-vec3(vP.x<0.?-3.2:3.2,0.,-1.76))/1.29; float r=length(q.xy); c=mix(vec3(.10,.06,.05),vec3(.97,.93,.9),smoothstep(.43,.48,r)); c*=1.-.4*smoothstep(.15,.45,q.y); } else if(m.a>.2) c=mix(c,vec3(.08,.04,.03),min(1.,m.a*2.2));
-        c*=mix(.35,1.,smoothstep(-19.,-13.,vP.y)); vec3 neg=1.-c; vec3 f=${SFONDO}; neg=mix(f,neg,smoothstep(-19.,-15.5,vP.y)); gl_FragColor=vec4(fuori(neg),uNeg); }`, uE, { transparent: true, side: THREE.DoubleSide }));
-    negativo.renderOrder = 11; negativo.frustumCulled = false;
-    const punto = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`varying vec2 vU; uniform float uRap; void main(){ vU=position.xy; gl_Position=vec4(position.xy*vec2(.12/uRap,.12)*1.,0.,1.); }`,
-      `${INV} varying vec2 vU; uniform float uPunto,uGiro,uGri,uPet; void main(){ float r=length(vU)*.06; float a=smoothstep(.0072,.0058,r); vec3 c=fuori(vec3(.93,.05,.05)); float an=atan(vU.x,vU.y)/6.28318; an=an<0.?an+1.:an; float an2=smoothstep(.0013,.0006,abs(r-.021))*step(.001,uGiro)*step(an,uGiro)*.55; vec4 o=vec4(mix(c,fuori(vec3(.92)),step(a,an2)),max(a,an2)*uPunto);
-        if(uPet>0.){ float d=length(vU); o=vec4(vec3(1.,.93,.8)*(6.*exp(-d*d/(.0012+uPet*uPet*uPet*.05))+.5*uPet*exp(-d*7.)*smoothstep(1.,.6,d)),1.); o.a=min(1.,dot(o.rgb,vec3(1.)))*min(1.,uPet*8.); } gl_FragColor=o; }`, uE, { transparent: true, depthTest: false, depthWrite: false }));
+      `${RUMORE}${STELLE} varying vec2 vU; uniform float uT,uRap,uStelle; void main(){ gl_FragColor=vec4(stelle(vU*vec2(uRap,1.)*.5,uT)*uStelle,uStelle); }`, uE, { transparent: true, depthTest: false, depthWrite: false }));
+    schermo.frustumCulled = false;
+    const punto = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`varying vec2 vU; uniform float uRap; uniform vec2 uDove; void main(){ vU=position.xy; gl_Position=vec4(position.xy*vec2(.12/uRap,.12)+uDove,0.,1.); }`,
+      `varying vec2 vU; uniform float uPunto,uPet,uBatte; void main(){ float d=length(vU*vec2(1.,1.+9.*uBatte)); vec4 o=vec4(vec3(1.,.93,.8)*(3.4*smoothstep(.15,.10,d)+.34*exp(-d*4.5)*smoothstep(1.,.6,length(vU))),1.); o.a=min(1.,dot(o.rgb,vec3(1.)))*uPunto;
+        if(uPet>0.){ float r=length(vU); vec4 q=vec4(vec3(1.,.93,.8)*(6.*exp(-r*r/(.0012+uPet*uPet*uPet*.05))+.5*uPet*exp(-r*7.)*smoothstep(1.,.6,r)),1.); q.a=min(1.,dot(q.rgb,vec3(1.)))*min(1.,uPet*8.); o=mix(q,o,uPunto); } gl_FragColor=o; }`, uE, { transparent: true, depthTest: false, depthWrite: false }));
     punto.renderOrder = 12; punto.frustumCulled = false;
-    scena.add(schermo, negativo, punto);
+    const tre = new THREE.Group(); scena.add(schermo, punto, tre);
 
     /* ---- 4. la scia dello sguardo e la figura ---- */
     const uF = { uM: { value: 0 }, uZ: { value: 0 }, uChina: { value: 0 }, uApre: { value: 0 }, uF: { value: 0 }, uSpec: { value: 0 } };
@@ -165,44 +158,42 @@ export default {
     guscio.frustumCulled = false; const quattro = new THREE.Group(); quattro.add(linee, lineeR, guscio); scena.add(quattro);
 
     /* ---- stato proprio ---- */
-    let vivo = true, prova = null, turno = 0, finito = -1, scie = -1, z = 0, battito = 0, prossimo = 3, chiusi = 0, onda = 0, ultimo = 0;
+    let vivo = true, prova = null, finito = -1, scie = -1, z = 0, battito = 0, prossimo = 3, chiusi = 0, onda = 0, ultimo = 0;
     const S1 = v2(), S2 = v2(), Sc = Array.from({ length: COPIE }, () => v2()), M = new THREE.Matrix4(), mira = v3(), dove = v3(), cp = v3(), cn = v3(), asse = v3(0, 1, 0);
     /* lo sguardo di chi visita, com'era qualche istante fa */
     const allora = (s, rit, o) => { const g = s.memoria.sguardo, i = g.length - 1 - rit * 10; if (i < 1) return o.set(s.mouse.x, s.mouse.y); const a = Math.floor(i), k = i - a; o.set(mix(g[a][0], g[a + 1][0], k), mix(g[a][1], g[a + 1][1], k)); return o; };
     const tmp = v2();
     const verso = (o, s, rit, vel) => { allora(s, rit, tmp); o.lerp(tmp, 1 - Math.exp(-s.dt * vel)); };
 
-    async function esperimento(s) {
-      const mio = ++turno, qui = () => vivo && mio === turno;
-      prova = { p: null, fase: 'testo', da: performance.now() }; motore.ferma();
-      const fase = async (nome, sec) => { if (!qui()) return; prova.fase = nome; prova.da = performance.now(); await motore.attendi(sec); };
-      motore.scrivi('Fissa il punto al centro del naso, senza muovere gli occhi', { dove: 'alto', dura: 4.6 });
-      await fase('testo', 5.6); await fase('volto', TEMPO_FISSO);
-      if (qui()) { motore.attendi(2).then(() => qui() && motore.scrivi('Sbatti le palpebre. Questo volto non è sullo schermo', { dove: 'basso', dura: 5, piccola: true })); s.memoria.esiti.volto = true; }
-      await fase('grigio', TEMPO_GRIGIO + 0.5);
-      if (qui()) { prova = null; finito = performance.now(); motore.riprendi(); motore.effetto('sub', 0.7); }
+    /* a ogni pressione gli occhi si chiudono, e quando si riaprono manca qualcosa */
+    const pezzi = new Float32Array(PEZZI);     // quanto è già andato via ogni pezzo, 0-1
+    const segue = v2(), corre = v2();
+    function togli(s) {
+      prova.tolti++; prova.da = 0; motore.effetto(prova.tolti % 2 ? 'vetro' : 'tocco', 0.6); motore.effetto('sub', 0.25 + 0.1 * prova.tolti);
+      if (prova.tolti === PEZZI) { occhioA(segue); corre.set(0, 0); s.memoria.esiti.volto = true; motore.attendi(1.6).then(() => prova && vivo && motore.scrivi('E sembra ancora qualcuno', { dove: 'basso', dura: 4, piccola: true })); }
     }
+    /* posto sullo schermo dell'ultimo occhio rimasto */
+    const occhioA = (o) => { testa.updateMatrixWorld(); mira.set(3.2, 0, -0.5).applyMatrix4(testa.matrixWorld).project(camera); return o.set(mira.x, mira.y); };
 
     return {
-      scena, camera,
+      scena, camera, adattabile: true,
       eventi: [
         { p: 0.005, fa() { motore.effetto('sub', 0.8); } }, { p: 0.175, fa() { motore.effetto('apparizione', 0.8); } }, { p: 0.305, fa() { motore.effetto('vetro', 0.8); } },
         ...Array.from({ length: MASCHERE }, (_, q) => ({ p: 0.468 + q * 0.0068, fa() { motore.effetto(q % 3 ? 'tocco' : 'vetro', 0.5); } })),
-        { p: 0.56, fa(s) { esperimento(s); } },
+        { p: 0.56, fa() { motore.ferma(); prova = { p: null, tolti: 0, da: 0, t: 0 }; pezzi.fill(0); motore.scrivi('Premi', { dove: 'basso', dura: 4 }); } },
         { p: 0.84, fa(s) { if (s.memoria.sguardo.length >= 100) motore.scrivi('Ogni tuo movimento, dall\'inizio', { dove: 'basso', dura: 4.5 }); } },
         { p: 0.905, fa() { motore.effetto('respiro'); } }, { p: 0.945, fa() { motore.effetto('sub'); } },
       ],
       entra() { vivo = true; finito = -1; scie = -1; },
-      esci() { vivo = false; turno++; if (prova) { prova = null; motore.riprendi(); } },
+      esci() { vivo = false; if (prova) { prova = null; motore.riprendi(); } },
       distruggi() { vivo = false; gPuntiR.dispose(); gCopie.dispose(); Object.values(V.trame).forEach((t) => t.value.dispose()); },
 
       aggiorna(s) {
         const { p, dt } = s, lento = s.calma ? 0.4 : 1, stretto = s.rapporto < 0.9 ? 1 + (0.9 - s.rapporto) * 0.9 : 1, ora = performance.now();
-        /* chi visita è saltato altrove durante l'esperimento: il motore ha già ripreso da solo */
+        /* chi visita è saltato altrove nel mezzo: il motore ha già ripreso da solo */
         if (prova) prova.p ??= p;   // s.p dentro l'evento può essere ancora quello di prima
-        if (prova && Math.abs(p - prova.p) > 0.004) { turno++; prova = null; }
+        if (prova && Math.abs(p - prova.p) > 0.004) prova = null;
         U.uT.value = s.t % 3600; U.uVel.value = s.vel; U.uRap.value = s.rapporto; z += dt * (30 + 260 * s.vel) * lento;
-        uE.uTel.value = s.telefono ? 1 : 0;
 
         /* palpebre: si chiudono premendo, e ogni tanto da sole */
         if (s.t < ultimo) prossimo = s.t + 2; ultimo = s.t;
@@ -212,14 +203,15 @@ export default {
         U.uCiglia.value = Math.max(chiusi, battito > 0 ? Math.sin(Math.PI * battito) : 0, 1 - aperti * 0.83);
 
         const vediUno = p < 0.345, vediDue = p > 0.27 && p < 0.565, sperim = !!prova, vediQuattro = p >= 0.565 || (p >= 0.56 && !prova && finito > 0);
-        uno.visible = vediUno; due.visible = vediDue && !sperim; quattro.visible = vediQuattro; if (vediQuattro && testa.parent !== quattro) quattro.add(testa); if (!vediQuattro && testa.parent !== uno) uno.add(testa);
-        negativo.visible = sperim; punto.visible = sperim || p > 0.88;
-        uE.uNeg.value = uE.uFondo.value = uE.uGri.value = uE.uPunto.value = uE.uGiro.value = uE.uPet.value = 0;
+        uno.visible = vediUno; due.visible = vediDue && !sperim; quattro.visible = vediQuattro; tre.visible = sperim; { const casa = vediQuattro ? quattro : sperim ? tre : uno; if (testa.parent !== casa) casa.add(testa); }
+        punto.visible = false; uE.uPunto.value = uE.uPet.value = uE.uBatte.value = 0; uE.uDove.value.set(0, 0); U.uVia.value = 0; U.uOcchi.value.set(1, 1);
+        /* prima le stelle coprono tutto, poi fanno da fondo */
+        const dietro = sperim || vediQuattro; schermo.renderOrder = dietro ? -5 : 10; schermo.material.depthTest = dietro;
         uE.uStelle.value = ss(0.553, 0.558, p) * (vediQuattro ? 0 : 1);
         camera.up.copy(asse); U.uSparsi.value = 0; U.uAcqua.value = -15.5;
         verso(S1, s, 0.55, 5); verso(S2, s, 0.38, 9);
 
-        if (vediUno || vediQuattro) {
+        if (vediUno || vediQuattro || sperim) {
           /* ---- il volto: gli occhi arrivano prima, la testa dopo ---- */
           const giraVerso = p < 0.5 ? ss(0.085, 0.185, p) : 1, resp = Math.sin(s.t * 0.9) * 0.012;
           const ya = mix(-1.05, S1.x * 0.42, giraVerso), pi = mix(0.10, -S1.y * 0.26, giraVerso) + resp;
@@ -253,33 +245,47 @@ export default {
             if (dentro > 0) mira.set(CX, CY - 2.5, CZ - 80); camera.fov = mix(46, 40, nido) + s.vel * 14; }
         }
         if (sperim) {
-          const t = (ora - prova.da) / 1000, f = prova.fase; uE.uStelle.value = f === 'testo' ? 1 - ss(0, 1, t) : 0; uE.uPunto.value = f === 'testo' ? ss(0.4, 1.2, t) : 1;
-          uE.uNeg.value = f === 'testo' ? ss(2.6, 5, t) : f === 'volto' ? 1 : 0; uE.uFondo.value = uE.uNeg.value;
-          if (f === 'volto') uE.uGiro.value = lim(1 - t / TEMPO_FISSO); if (f === 'grigio') { uE.uGri.value = ss(0, 0.5, t); uE.uNeg.value = 1 - ss(0, 0.5, t); uE.uFondo.value = uE.uNeg.value; }
-          cp.set(0, 0, 60); mira.set(0, 0, 0); camera.fov = 40;
+          /* ---- resta poco ---- */
+          prova.t += dt; prova.da += dt; const n = prova.tolti, viene = ss(0.3, 2.6, prova.t);
+          if (n < PEZZI && prova.t > 2.8 && ((s.colpo && prova.da > RIPOSO_S) || prova.da > ATTESA_S)) { togli(s); battito = 1; }
+          for (let i = 0; i < PEZZI; i++) if (i < prova.tolti) pezzi[i] = lim(pezzi[i] + dt / (i < 3 ? 1.1 : 0.3) * lento ** 0.3);
+          const [pelleVia, contorno, polvere, unOcchio, altro] = pezzi;
+          testa.position.set(0, Math.sin(s.t * 0.6) * 0.18, 0); U.uLuce.value = 1.1 * viene; U.uVia.value = Math.max(0.0001, pelleVia); U.uOcchi.value.set(1 - unOcchio, 1 - altro);
+          U.uSparsi.value = 0.62 * ss(0, 1, polvere); pTesta.visible = polvere < 1; gPunti.setDrawRange(0, Math.round((s.telefono ? 60000 : 100000) * mix(mix(mix(1, 0.4, ss(0, 1, pelleVia)), 0.13, ss(0, 1, contorno)), 0, ss(0.3, 1, polvere))));
+          uE.uStelle.value = 1 - 0.55 * viene;
+          cp.set(s.mouse.x * 1.5, -3.2 + s.mouse.y, mix(58, 42, viene) * stretto); mira.set(0, -3.6 * (1 - ss(0, 1, polvere)), 0); camera.fov = 40;
+          if (prova.tolti >= PEZZI) {
+            /* il punto parte da dov'era l'occhio e continua a cercare chi guarda, con un po' di inerzia; premendo, batte la palpebra */
+            const tx = s.mouse.x * 0.62, ty = s.mouse.y * 0.55, m = lento === 1 ? 1 : 0.6;
+            corre.x += ((tx - segue.x) * 16 * m - corre.x * 5) * dt; corre.y += ((ty - segue.y) * 16 * m - corre.y * 5) * dt; segue.x += corre.x * dt; segue.y += corre.y * dt;
+            if (prova.da > SALUTO_S) { prova = null; finito = performance.now(); motore.riprendi(); motore.effetto('sub', 0.7); }
+          }
+          punto.visible = altro > 0; uE.uPunto.value = altro;
         }
+        /* il punto resta ancora un poco, mentre arriva la scia dello sguardo */
+        if (!sperim && vediQuattro && finito > 0 && p < 0.7) { const k = 1 - ss(1, 5, (ora - finito) / 1000); if (k > 0) { punto.visible = true; uE.uPunto.value = k; segue.x += (s.mouse.x * 0.62 * k - segue.x) * (1 - Math.exp(-dt * 3)); segue.y += (s.mouse.y * 0.55 * k - segue.y) * (1 - Math.exp(-dt * 3)); } }
+        if (punto.visible) { uE.uDove.value.copy(segue); uE.uBatte.value = U.uCiglia.value > 0.2 ? ss(0.2, 0.9, U.uCiglia.value) : 0; }
         if (vediQuattro) {
           /* ---- la scia che diventa figura ---- */
           const n = s.memoria.sguardo.length; if (scie < 0 || (p < 0.7 && n - scie > 400)) { fili(THREE, s.memoria.sguardo, gFili); scie = n; }
           const m = ss(0.67, 0.80, p), china = ss(0.855, 0.925, p) * 0.62, apre = ss(0.885, 0.945, p), tuffo = ss(0.925, 1, p), da = finito > 0 ? (ora - finito) / 1000 : 9;
-          uE.uGri.value = p < 0.7 ? 1 - ss(0, 1.6, da) : 0; uF.uM.value = m; uF.uZ.value = z; uF.uChina.value = china; uF.uApre.value = apre + tuffo * 0.5; uF.uF.value = mix(0.75, mix(0.17, 0.42, ss(0.82, 0.93, p)), m) * (p < 0.7 ? ss(0.2, 2, da) : 1);
+          uE.uStelle.value = p < 0.7 ? 0.45 * (1 - ss(0.5, 4, da)) : 0; pTesta.visible = true; uF.uM.value = m; uF.uZ.value = z; uF.uChina.value = china; uF.uApre.value = apre + tuffo * 0.5; uF.uF.value = mix(0.75, mix(0.17, 0.42, ss(0.82, 0.93, p)), m) * (p < 0.7 ? ss(0.2, 2, da) : 1);
           const ca = Math.cos(china), sa = Math.sin(china), ruota = (v, x, y, zz) => { const dy = y - ANCA[1], dz = zz - ANCA[2]; return v.set(x, ANCA[1] + dy * ca - dz * sa, ANCA[2] + dy * sa + dz * ca); };
           testa.rotation.x += china * 0.45; ruota(testa.position, ...PERNO).sub(cn.set(...PERNO).applyEuler(testa.rotation)); U.uAcqua.value = -900; U.uLuce.value = 1.15 * ss(0.76, 0.82, p) * (1 - ss(0.925, 0.955, p)); testa.visible = U.uLuce.value > 0; U.uSparsi.value = 0.45 * (1 - ss(0.76, 0.83, p)); U.uForza.value = 0.45; gPunti.setDrawRange(0, 30000);
           ruota(dove, ...PETTO); const d = mix(mix(420, 225, ss(0.57, 0.8, p)), 105, ss(0.82, 0.905, p)) * stretto;
           const lato = Math.sin(s.t * 0.15) * 0.25 * m * (1 - ss(0.86, 0.93, p)) * lento + s.mouse.x * 0.12 * (1 - tuffo); mira.set(0, mix(-72, dove.y, ss(0.82, 0.92, p)), mix(0, dove.z, ss(0.82, 0.92, p)));
           cp.set(Math.sin(lato) * d, mira.y + s.mouse.y * 14 * (1 - tuffo) + mix(0, -18, ss(0.84, 0.91, p)) * (1 - tuffo), mira.z + Math.cos(lato) * d); const asseP = ss(0.875, 0.93, p); if (asseP > 0) { cp.lerp(cn.set(dove.x, dove.y - sa * d, dove.z + ca * d), asseP); if (tuffo > 0) { cp.lerp(cn.set(dove.x, dove.y + sa * 14, dove.z - ca * 14), tuffo); mira.set(dove.x, dove.y + sa * 40 * tuffo, dove.z - ca * 40 * tuffo); } }
-          camera.fov = 50 + s.vel * 18 + tuffo * 25; uE.uPet.value = apre * (0.25 + 0.75 * tuffo * tuffo);
-        } else { testa.visible = true; gPunti.setDrawRange(0, Infinity); }
-        schermo.visible = uE.uStelle.value + uE.uFondo.value + uE.uGri.value > 0;
+          camera.fov = 50 + s.vel * 18 + tuffo * 25; uE.uPet.value = apre * (0.25 + 0.75 * tuffo * tuffo); if (p > 0.88) punto.visible = true;
+        } else { testa.visible = true; if (!sperim) { pTesta.visible = true; gPunti.setDrawRange(0, Infinity); } }
+        schermo.visible = uE.uStelle.value > 0;
         camera.position.copy(cp); camera.lookAt(mira); camera.updateProjectionMatrix();
 
         const o = s.post;
-        if (sperim) { Object.assign(o, { bagliore: 0, scia: 0, aberrazione: 0, grana: 0, vignetta: 0, onda: 0, lente: 0, saturazione: 1, contrasto: 1, esposizione: 1 }); return; }
-        if (vediQuattro) { const tu = 1 - ss(0.68, 0.8, p), cade = ss(0.93, 1, p); Object.assign(o, { bagliore: 0.5, soglia: 0.55, scia: 0.45 * tu + 0.25 + cade * 0.3, sciaZoom: 0.012 + 0.03 * cade, aberrazione: 0.3 + 0.5 * cade + s.vel * 0.3, vignetta: 0.3, saturazione: 1.15, lente: -0.12 * tu }); if (p < 0.7 && da2(finito, ora) < 1.8) Object.assign(o, { bagliore: 0, scia: 0, vignetta: 0, grana: 0, aberrazione: 0, saturazione: 1 }); return; }
+        if (sperim) { Object.assign(o, { bagliore: 0.55, soglia: 0.7, scia: 0.25, sciaZoom: 0.004, aberrazione: 0.2, vignetta: 0.45, saturazione: 1.12, contrasto: 1.04 }); return; }
+        if (vediQuattro) { const tu = 1 - ss(0.68, 0.8, p), cade = ss(0.93, 1, p); Object.assign(o, { bagliore: 0.5, soglia: 0.55, scia: 0.45 * tu + 0.25 + cade * 0.3, sciaZoom: 0.012 + 0.03 * cade, aberrazione: 0.3 + 0.5 * cade + s.vel * 0.3, vignetta: 0.3, saturazione: 1.15, lente: -0.12 * tu }); return; }
         const cor = ss(0.29, 0.33, p) * (1 - ss(0.42, 0.46, p));
         Object.assign(o, { bagliore: 0.5 + 0.2 * cor, soglia: 0.7, scia: 0.12 + 0.35 * cor * (0.4 + s.vel), sciaZoom: 0.012 + s.vel * 0.02, aberrazione: 0.2 + 0.9 * cor * s.vel + s.vel * 0.3, vignetta: 0.45, saturazione: 1.12, contrasto: 1.04, lente: 0.15 * cor });
       },
     };
   },
 };
-const da2 = (f, o) => (f > 0 ? (o - f) / 1000 : 9);

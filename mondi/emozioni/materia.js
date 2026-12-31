@@ -3,9 +3,9 @@
 
 export const VERT = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
 
-export const FRAG = /* glsl */`
+export const FRAG = SGROSSATO => /* glsl */`
 precision highp float;
-varying vec2 vP;
+${SGROSSATO}varying vec2 vP;
 uniform sampler2D uTex;
 uniform vec3 uRo, uDito, uSu, uDestra, uAvanti;
 uniform vec2 uCampo;
@@ -345,12 +345,26 @@ void main(){
   float t = .22, om = 1.35, prec = 0., passo = 0., d = 1., vic = 0., nebT = uA == 0 && uK < .001 ? 10.5 : 13.;
   int passi = uA == 0 ? 46 : 56;
   bool preso = false;
-  t += .10*h1(dot(gl_FragCoord.xy, vec2(.7548, .5698)));
+#ifdef SGROSSA
   for(int i = 0; i < 56; i++){
+    if(i >= passi) break;
+    float largo = uRag*t; d = mappa(uRo + rd*t) - largo;
+    if(om > 1. && d + prec < passo){ t -= passo*(1. - 1./om); passo /= om; om = 1.; prec = max(d, 0.); continue; }
+    if(d < largo) break;
+    vic += exp(-(d + largo)*7.);
+    prec = d; passo = d*om*uPasso; t += passo;
+    if(t > nebT) break;
+  }
+  gl_FragColor = vec4(t, 0., vic, 1.); return;
+#else
+  t += .10*h1(dot(gl_FragCoord.xy, vec2(.7548, .5698)));
+  vec4 gia = sgrossato(vP*.5 + .5); if(gia.x > t){ t = gia.x; vic = gia.z; }
+  for(int i = 0; i < 56; i++){
+    if(t > nebT) break;
     if(i >= passi) break;
     d = mappa(uRo + rd*t);
     if(om > 1. && d + prec < passo){ t -= passo*(1. - 1./om); passo /= om; om = 1.; prec = d; continue; }
-    if(d < .0016*t + .0008){ preso = true; break; }
+    if(d < .0035*t + .001){ t += d; preso = true; break; }     // l'ultimo tratto è la distanza stessa
     vic += exp(-d*7.);
     prec = d; passo = d*om*uPasso; t += passo;
     if(t > nebT) break;
@@ -377,6 +391,7 @@ void main(){
   vec3 alB = uB == 1 ? vec3(.02, .07, .05) : uB == 2 ? vec3(.30, .022, .004) : mix(vec3(.26, .07, .14), vec3(.0), uApri);
   col += mix(alone, alB, uK)*vic*.012;
   gl_FragColor = vec4(max(col, 0.), 1.);
+#endif
 }`;
 
 /* Trama che si ripete: r nebbia, g distanza dalle crepe, b altezza della placca, a fibre */

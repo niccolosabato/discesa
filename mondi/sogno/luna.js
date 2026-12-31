@@ -136,11 +136,10 @@ vec3 stelle(vec2 q,float s,float v){ vec3 c=vec3(0.); for(int i=0;i<3;i++){ vec2
   float d=length(f-o),l=smoothstep(.55,1.,a); c+=l*l*(exp(-d*d*900.)*3.+exp(-d*16.)*.12)*mix(vec3(.7,.8,1.6),vec3(1.6,1.,.9),fract(a*17.))*(1.-v+v*(.6+.4*sin(uT*1.3+a*60.))); } return c; }
 `;
 
-/* La luna sola: ferma dopo l'illusione, poi si sveglia e ci si cade nella pupilla. */
+/* La luna sola: è arrivata, si sveglia e ci si cade nella pupilla. */
 export const VEGLIA = BASE + LUNA + `
-uniform float uSciogli,uPunto;
+uniform float uSciogli;
 void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.);
-  if(uKi<1.&&mSpira(q,uKi)>0.) discard;
   if(uSciogli<1.){ float n=rum(vec3(q*1.3,.3))*.75+.25*rum(vec3(q*6.,.8)); if(n>uSciogli*1.12-.06) discard; }
   vec2 m=(q-uLuna.xy)/uLuna.z; float a; vec3 L=luna(m,a);
   float r=length(m); vec3 c=vec3(0.);
@@ -150,6 +149,4 @@ void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.);
     c+=nub*mix(vec3(.05,.012,.13),vec3(.62,.24,.38),n2*n3*1.5)*(.35+.9*exp(-(r-1.)*2.));
     c+=vec3(.9,.55,.75)*exp(-max(r-1.,0.)*7.)*.35; }
   c=mix(c,L,a);
-  /* lo stesso punto della spirale, perché lo sguardo non si sposti */
-  c=mix(c,vec3(.05,.03,.07),uPunto*smoothstep(.024,.013,length(q)));
-  c=mix(c,vec3(1.5,.75,.25),uPunto*smoothstep(.0095,.0075,length(q))); gl_FragColor=vec4(c,1.); }`;
+  gl_FragColor=vec4(c,1.); }`;

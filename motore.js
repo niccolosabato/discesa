@@ -34,7 +34,9 @@ const mondi = new Map();     // id -> istanza pronta
 const caricamenti = new Map(), tentativi = new Map();
 let attuale = null, prossimo = null, passaggio = 0, partito = false, fermo = 0, salto = 0, rotella = 0;
 let scala = PROVA && parametri.has('scala') ? +parametri.get('scala') : stato.telefono ? 0.6 : 0.75;
-let suono = null, fps = 60;
+/* i mondi si disegnano a `scala`, gli effetti a `piena`: la prima cambia senza ricreare niente */
+let piena = scala, larghezza = -1;
+let suono = null, fps = 60, ritmo = 60, primaDelPassaggio = 0;
 
 /* ---- mondi ---- */
 
@@ -205,16 +207,17 @@ function misura() {
   stato.w = innerWidth; stato.h = innerHeight; stato.rapporto = stato.w / stato.h;
   const d = Math.min(devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(1); renderer.setSize(Math.round(stato.w * d), Math.round(stato.h * d), false);
-  effetti.misura(Math.round(stato.w * d * scala), Math.round(stato.h * d * scala));
+  misuraEffetti(d);
   for (const i of mondi.values()) ridim(i);
 }
+function misuraEffetti(d = Math.min(devicePixelRatio || 1, 1.5)) { effetti.misura(Math.round(stato.w * d * piena), Math.round(stato.h * d * piena)); }
 function ridim(i) { i.camera.aspect = stato.rapporto; i.camera.updateProjectionMatrix(); i.ridimensiona?.(stato.w, stato.h); }
 addEventListener('resize', misura);
 
 /* ---- giro ---- */
 
 let prima = 0, lenti = 0, veloci = 0, ultimoSguardo = 0, riprova = 0;
-const tetti = new Map();     // mondo -> risoluzione che regge: dopo un calo non si risale, sennò va su e giù
+const MINIMA = 0.36, tetti = new Map();     // mondo -> risoluzione che regge: dopo un calo non si risale, sennò va su e giù
 
 function aggiornaMondo(i, dt) {
   i.t += dt; stato.t = i.t; stato.p = i.p ?? 0; stato.post = {};
@@ -230,10 +233,16 @@ function giro(ora) {
   stato.dt = dt; stato.tempo += dt;
 
   /* risoluzione adattiva: si abbassa se il dispositivo fatica */
-  if (!parametri.has('scala') && vero < 0.4 && !fermo) {   // mai durante gli esperimenti: si vedrebbe uno scatto
-    if (vero > 0.026) { lenti++; veloci = 0; } else { veloci++; lenti = Math.max(0, lenti - 0.5); }
-    if (lenti > 25 && scala > 0.36) { scala = Math.max(0.36, scala * lim(Math.sqrt(fps / 55), 0.6, 0.88)); tetti.set(attuale.id, scala); lenti = 0; misura(); }   // un calo solo, in proporzione
-    if (veloci > 600 && scala < Math.min(0.95, tetti.get(attuale.id) ?? 1) && !stato.telefono) { scala = Math.min(tetti.get(attuale.id) ?? 1, scala * 1.12); veloci = 0; misura(); }
+  if (!parametri.has('scala') && vero < 0.4 && (!fermo || attuale.adattabile) && (!prossimo || passaggio > 0.1)) {   // mai durante gli esperimenti: si vedrebbe uno scatto (sogno e io si fermano, ma lì tutto si muove)
+    ritmo += (1 / vero - ritmo) * 0.15;
+    if (vero > 0.024) { lenti++; veloci = 0; } else { veloci++; lenti = Math.max(0, lenti - 0.5); }
+    if (lenti > 14) {
+      lenti = 0;
+      if (scala > MINIMA) { scala = Math.max(MINIMA, scala * lim(Math.sqrt(ritmo / 60), 0.6, 0.92)); if (!prossimo) tetti.set(attuale.id, scala); }   // un calo solo, in proporzione
+      else if (piena > 0.5 && !prossimo) { piena = 0.5; misuraEffetti(); }   // ultima risorsa: anche gli effetti
+    }
+    const tetto = Math.min(0.95, tetti.get(attuale.id) ?? 1, stato.telefono ? 0.6 : 1);
+    if (veloci > 300 && scala < tetto && !prossimo) { veloci = 0; scala = Math.min(tetto, scala * 1.12); if (scala > piena && piena > 0.5) { piena = scala; misuraEffetti(); } }
   }
 
   /* sguardo */
@@ -256,7 +265,9 @@ function giro(ora) {
   stato.vel += ((stato.calma ? Math.min(spinta, 0.5) : spinta) - stato.vel) * (1 - Math.exp(-dt * 2.2));
   const passo = partito && !fermo ? (0.75 + 1.75 * lim((stato.vel - 0.22) / 0.78)) * dt : 0;
   if (!PROVA || !salto) attuale.p = lim((attuale.p ?? 0) + passo / attuale.durata);
-  document.documentElement.style.setProperty('--largo', (70 + stato.vel * 75).toFixed(0));
+  /* solo dove serve e solo se cambia: sulla radice farebbe ricalcolare lo stile di tutta la pagina */
+  const largo = Math.round(70 + stato.vel * 75);
+  if (largo !== larghezza) { larghezza = largo; $('scritte').style.setProperty('--largo', largo); }
 
   attuale.eventi.forEach((e, n) => { if (!attuale.fatti.has(n) && attuale.p >= e.p) { attuale.fatti.add(n); e.fa(stato); } });
 
@@ -266,17 +277,19 @@ function giro(ora) {
   if (!prossimo && attuale.p >= 1 && !fermo && dopo(attuale.id) && mondi.has(dopo(attuale.id))) {
     $('scritte').querySelectorAll('.scritta').forEach((e) => { e.classList.add('via'); setTimeout(() => e.remove(), 700); });
     prossimo = mondi.get(dopo(attuale.id)); prossimo.p = 0; prossimo.t = 0; ridim(prossimo);
-    prossimo.entra?.(stato); passaggio = 0; suono?.mondo(prossimo.id); suono?.effetto('passaggio');
+    prossimo.entra?.(stato); passaggio = 0; primaDelPassaggio = scala; suono?.mondo(prossimo.id); suono?.effetto('passaggio');
   }
   /* il mondo seguente manca ancora (rete caduta): si riprova ogni due secondi */
   if (!prossimo && attuale.p >= 1 && !fermo && dopo(attuale.id) && !caricamenti.has(dopo(attuale.id)) && stato.tempo > riprova && (!PROVA || parametri.has('tutto'))) { riprova = stato.tempo + 2; prepara(dopo(attuale.id)); }
   let postB = null;
   if (prossimo) { passaggio += dt / PASSAGGIO; postB = aggiornaMondo(prossimo, dt); }
 
-  effetti.disegna({ a: attuale, b: prossimo, k: lim(passaggio), postA, postB, stato });
+  /* nel passaggio si disegnano due mondi: per quel momento, nel pieno del moto, la risoluzione cala un poco */
+  const quota = Math.min(1, scala / piena) * (prossimo ? 1 - 0.25 * Math.sin(Math.PI * lim(passaggio)) : 1);
+  effetti.disegna({ a: attuale, b: prossimo, k: lim(passaggio), postA, postB, stato, quota });
   suono?.aggiorna({ ...stato, p: (prossimo ?? attuale).p, t: (prossimo ?? attuale).t, mondo: (prossimo ?? attuale).id });
   stato.colpo = false;
-  if (passaggio >= 1) { const n = prossimo; entra(n); }
+  if (passaggio >= 1) { const n = prossimo; if (!parametri.has('scala')) scala = Math.min(tetti.get(n.id) ?? 1, Math.max(scala, primaDelPassaggio)); lenti = veloci = 0; entra(n); }
 }
 
 /* ---- avvio ---- */

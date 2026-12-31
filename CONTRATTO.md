@@ -20,8 +20,10 @@ L'effetto cercato è "non ho mai visto una cosa così in un browser": scala enor
       },
     };
 
-Solo JavaScript puro e shader GLSL in stringa. `THREE` arriva da `crea`, niente altri import tranne file propri in `mondi/<id>/`. Niente file esterni, immagini, richieste di rete, dipendenze, stili in linea via attributo (c'è una CSP severa). Texture solo generate (canvas o shader).
+Solo JavaScript puro e shader GLSL in stringa. `THREE` arriva da `crea`, niente altri import tranne file propri in `mondi/<id>/`. Niente file esterni, immagini, richieste di rete, dipendenze, stili in linea via attributo (c'è una CSP severa). Unica eccezione `mondi/sogno/velo.png`: non è una foto ma il rilievo di una stoffa simulata, rifatto da `strumenti/velo.c` e `strumenti/rilievo.c`. Texture solo generate (canvas o shader).
 Il materiale di un mondo solo a shader può essere un piano a tutto schermo (raymarching) nella `scena`.
+Il motore restringe l'area disegnata per tenere la fluidità: l'altezza vera in punti è `renderer.getRenderTarget().viewport.w`, non `height`.
+Raymarching: `sgrossa.js` (unico altro import ammesso) fa partire i raggi già vicini alla superficie, vedi `mondi/emozioni.js`. Vale solo per campi che non superano mai la distanza vera: sul rilievo dell'iride, per esempio, produce blocchi.
 
 ## Lo stato `s`
 
@@ -36,7 +38,7 @@ Le scene escono in colore LINEARE HDR (valori sopra 1 = luce che abbaglia): tono
 
 ## Il motore
 
-`motore.scrivi(testo, { dove: 'centro'|'alto'|'basso', dura, piccola })` promessa. `motore.chiedi(testo, opzioni, { molte })` promessa con l'indice (o gli indici); `null` se annullata, e allora non fare altro. `motore.ferma()` / `motore.riprendi()` sospendono `p` (sempre in coppia, anche se chi visita se ne va: controllare in `esci`). `motore.attendi(s)`. `motore.effetto(nome, forza)` con nomi: `tocco`, `passaggio`, `colpo`, `apparizione`, `battito`, `respiro`, `vetro`, `sub`. `motore.renderer`.
+`motore.scrivi(testo, { dove: 'centro'|'alto'|'basso', dura, piccola })` promessa. `motore.chiedi(testo, opzioni, { molte })` promessa con l'indice (o gli indici); `null` se annullata, e allora non fare altro. `motore.ferma()` / `motore.riprendi()` sospendono `p` (sempre in coppia, anche se chi visita se ne va: controllare in `esci`). Con `adattabile: true` nell'oggetto del mondo la risoluzione adattiva lavora anche mentre `p` è fermo: solo se nella scena tutto si muove. `motore.attendi(s)`. `motore.effetto(nome, forza)` con nomi: `tocco`, `passaggio`, `colpo`, `apparizione`, `battito`, `respiro`, `vetro`, `sub`. `motore.renderer`.
 Dopo ogni attesa verificare di essere ancora nel mondo (variabile `vivo`, falsa in `esci`).
 
 ## Passaggi

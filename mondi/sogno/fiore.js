@@ -1,6 +1,7 @@
 /* Terza visione: si cade dentro un fiore infinito. Petali d'ala, vetrate frattali, occhi che sbocciano. */
 import { BASE } from './comune.js';
-export const FIORE = BASE + `
+import { SGROSSATO } from '../../sgrossa.js';
+export const FIORE = BASE + SGROSSATO + `
 uniform float uFov,uDist,uRot,uFebbre; uniform mat3 uCam; uniform vec2 uSguardo;
 const float P=1.7,NP=8.; vec4 gP; float gW;
 float map(vec3 p){ float r=length(p.xy),a=atan(p.y,p.x)+uRot; float i0=floor(p.z/P); float d=9.; gW=0.; float s=2.*PI/NP;
@@ -18,9 +19,17 @@ vec3 occhioF(vec2 e,float R,float id,out float cop){ /* occhio con palpebre */
 vec3 vetrata(float a,float z){ vec2 u=vec2(abs(fract(a*NP/PI)-.5)*1.4,(fract(z/P*2.)-.5)*1.1); float o=1.; vec3 c=vec3(0.);
   for(int i=0;i<4;i++){ u=abs(u)/clamp(dot(u,u),.14,1.)-vec2(.72+.07*sin(uT*.23),.55+.06*cos(uT*.31)); float l=length(u); c+=pal(l*.42+float(i)*.17+z*.05+uT*.03)*exp(-abs(u.x*u.y)*7.)*o; o*=.72; } return c*c*.75; }
 vec3 frat(vec2 u,float k){ float o=1.; vec3 c=vec3(0.); for(int i=0;i<4;i++){ u=abs(u)/clamp(dot(u,u),.12,1.)-vec2(.74+.05*sin(uT*.21),.60); c+=pal(length(u)*.4+float(i)*.15+k)*exp(-abs(u.x*u.y)*6.)*o; o*=.75; } return c*c; }
-void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.); if(uKi<1.&&mFiore(q,uKi)>=0.) discard; if(uKo>0.&&mSpira(q,uKo)<=0.) discard;
+void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.);
+#ifndef SGROSSA
+  if(uKi<1.&&mFiore(q,uKi)>=0.) discard; if(uKo>0.&&mSpira(q,uKo)<=0.) discard;
+#endif
   vec3 rd=normalize(uCam*vec3(q*2.*uFov,-1.)),ro=vec3(0.,0.,-uDist); float t=.12,d,n=0.,al=0.;
-  for(int i=0;i<54;i++){ d=map(ro+rd*t); if(d<.0018*t+.0008||t>26.) break; t+=d; n+=1.; al+=exp(-d*16.)*.012; }
+#ifdef SGROSSA
+  for(int i=0;i<54;i++){ float l=uRag*t; d=map(ro+rd*t)-l; if(d<l||t>26.) break; t+=d; n+=1.; al+=exp(-(d+l)*16.)*.012; }
+  gl_FragColor=vec4(t,n,al,1.); return;
+#else
+  vec4 gia=sgrossato(vUv); if(gia.x>t){ t=gia.x; n=gia.y; al=gia.z; }
+  if(t<=26.) for(int i=0;i<54;i++){ d=map(ro+rd*t); if(t>26.) break; if(d<.0035*t+.001){ t+=d; break; } t+=d; n+=1.; al+=exp(-d*16.)*.012; }
   float asse=max(0.,-rd.z); vec3 fondo=mix(pal(uT*.03+.92),vec3(1.,.8,.6),.35)*(pow(asse,220.)*2.2+pow(asse,20.)*.10)+vec3(.02,.004,.05); vec3 c=fondo;
   if(t<26.){ vec3 p=ro+rd*t; float e=.003+.001*t,d0=map(p); vec4 g=gP; float W=gW; vec3 N=normalize(vec3(map(p+vec3(e,0,0))-d0,map(p+vec3(0,e,0))-d0,map(p+vec3(0,0,e))-d0)+1e-6);
     float fre=pow(1.-abs(dot(N,rd)),3.),dif=.30+.70*max(0.,dot(N,normalize(vec3(-p.xy*.35,-1.)))),spe=pow(max(0.,dot(reflect(rd,N),normalize(vec3(.3,.6,.7)))),18.);
@@ -36,4 +45,6 @@ void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.); if(uKi<1.&&mFiore(q,uKi)>=0.) discar
     c*=clamp(1.2-n/70.,.35,1.); c=mix(c,fondo,1.-exp(-t*t*.0055)); }
   c+=al*pal(uT*.04+t*.03)*(.22+uFebbre*.25);
   float b1=uKi<1.?abs(mFiore(q,uKi)):9.,b2=uKo>0.?abs(mSpira(q,uKo)):9.; c+=vec3(1.8,.8,1.6)*exp(-b1*26.)*smoothstep(1.,.8,uKi); c*=smoothstep(0.,.02,b2);
-  gl_FragColor=vec4(c,1.); }`;
+  gl_FragColor=vec4(c,1.);
+#endif
+}`;

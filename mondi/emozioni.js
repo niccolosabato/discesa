@@ -1,5 +1,6 @@
 /* Le emozioni: una sola materia viva che passa per gioia, paura, rabbia, amore. */
 import { VERT, FRAG, trama } from './emozioni/materia.js';
+import { sgrossa, SGROSSATO } from '../sgrossa.js';
 
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const sfuma = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -21,14 +22,15 @@ const polso = (f) => { const a = f * 9, b = Math.max(f - 0.24, 0) * 10; return a
 
 export default {
   durata: 60,
-  async crea({ THREE, motore }) {
+  async crea({ THREE, motore, stato }) {
     const scena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.1, 10);
     const V = (n) => (n === 2 ? new THREE.Vector2() : n === 3 ? new THREE.Vector3() : new THREE.Vector4());
     const u = { uTex: { value: trama(THREE) }, uRo: { value: V(3) }, uDito: { value: V(3) }, uSu: { value: V(3) }, uDestra: { value: V(3) }, uAvanti: { value: V(3) }, uCampo: { value: V(2) }, uUrto0: { value: V(4) }, uUrto1: { value: V(4) }, uForza: { value: V(2) }, uA: { value: 0 }, uB: { value: 1 } };
     for (const n of ['uT', 'uK', 'uBat', 'uFase', 'uPreme', 'uPaura', 'uNucleo', 'uSep', 'uApri', 'uCadi', 'uAng', 'uPressione', 'uPasso', 'uFesta']) u[n] = { value: 0 };
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthTest: false, depthWrite: false });
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(SGROSSATO), uniforms: u, depthTest: false, depthWrite: false });
     const tela = new THREE.Mesh(geo, mat); tela.frustumCulled = false; scena.add(tela);
+    const raggi = await sgrossa(motore.renderer, scena, camera, tela, stato);
 
     let z = 3, tempo = 0, fase = 0, angolo = 0, cadi = 0, preme = 0.6, vivo = false, turno = 0;
     const urti = [{ eta: 99, base: 0 }, { eta: 99, base: 0 }];
@@ -39,7 +41,7 @@ export default {
       eventi: [],
       entra() { vivo = true; },
       esci() { vivo = false; },
-      distruggi() { u.uTex.value.dispose(); },
+      distruggi() { u.uTex.value.dispose(); raggi.libera(); },
       aggiorna(s) {
         const p = s.p, quiete = s.calma ? 0.5 : 1, dt = s.dt;
         /* quali due stati, e quanto sono fusi */
@@ -68,7 +70,7 @@ export default {
         destra.crossVectors(avanti, su).normalize().negate(); su.crossVectors(avanti, destra).normalize();
         const apre = s.rapporto < 1 ? Math.pow(s.rapporto, -0.6) : 1;
         const campo = (0.66 + 0.30 * spinta * quiete - 0.015 * colpo + 0.15 * fine) * apre;
-        u.uCampo.value.set(campo * s.rapporto, campo);
+        u.uCampo.value.set(campo * s.rapporto, campo); raggi.tangente = campo;
         dito.copy(avanti).addScaledVector(destra, s.mouse.x * campo * s.rapporto).addScaledVector(su, s.mouse.y * campo).normalize();
         preme += ((s.premuto ? 1.5 : 0.6 + 0.6 * s.mossa) - preme) * (1 - Math.exp(-dt * 6));
 
